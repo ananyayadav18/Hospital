@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hospital Resource Allocation &amp; Deadlock Prevention System</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">RAG</span>
+      <div class="brand-text">
+        <h1>Hospital Resource Allocation &amp; Deadlock Prevention</h1>
+        <span class="brand-sub">Banker's Algorithm · Deadlock Detection · Preemptive Recovery</span>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <div id="systemStatus" class="status-pill status-unknown">
+        <span class="dot"></span><span class="status-label">STATE UNKNOWN</span>
+      </div>
+      <div id="clock" class="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <nav class="sidebar">
+      <button class="navbtn active" data-tab="overview">Overview &amp; RAG</button>
+      <button class="navbtn" data-tab="patients">Patients</button>
+      <button class="navbtn" data-tab="resources">Resources</button>
+      <button class="navbtn" data-tab="requests">Requests</button>
+      <button class="navbtn" data-tab="concurrency">Concurrency Demo</button>
+      <button class="navbtn" data-tab="logs">Engine Log</button>
+      <div class="sidebar-footer">
+        <p>Engine: <code>hospital_os_engine</code></p>
+        <p>Algorithms run in C++, not JS.</p>
+      </div>
+    </nav>
+
+    <main class="content">
+
+      <!-- OVERVIEW -->
+      <section id="tab-overview" class="tab active">
+        <div class="panel-row">
+          <div class="panel graph-panel">
+            <div class="panel-head">
+              <h2>Resource-Allocation Graph</h2>
+              <div class="legend">
+                <span><i class="sw sw-resource"></i>Resource</span>
+                <span><i class="sw sw-process"></i>Patient</span>
+                <span><i class="sw sw-edge-assign"></i>Assignment</span>
+                <span><i class="sw sw-edge-request"></i>Request</span>
+                <span><i class="sw sw-deadlocked"></i>Deadlocked</span>
+              </div>
+            </div>
+            <svg id="ragSvg" viewBox="0 0 900 460" class="rag-svg"></svg>
+          </div>
+
+          <div class="panel action-panel">
+            <h2>Run OS Algorithms</h2>
+            <p class="hint">Every button below shells out to the compiled C++ engine and shows exactly what it returned.</p>
+            <button id="btnSafety" class="btn btn-primary">Run Safety Algorithm</button>
+            <button id="btnDetect" class="btn btn-amber">Detect Deadlock</button>
+            <button id="btnRecover" class="btn btn-danger">Recover (Preempt)</button>
+            <button id="btnRefresh" class="btn btn-ghost">Refresh State</button>
+            <hr class="divider" />
+            <p class="hint">Deadlock demo: creates 2 demo patients stuck waiting on each other. Then click <b>Detect Deadlock</b> and <b>Recover</b>.</p>
+            <button id="btnDemo" class="btn btn-amber">Create Deadlock Demo</button>
+            <button id="btnClearDemo" class="btn btn-ghost">Clear Demo Data</button>
+
+            <div id="resultBox" class="result-box">
+              <p class="muted">Run an algorithm to see its result here.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel term-panel">
+          <div class="panel-head"><h2>Live Activity</h2></div>
+          <div id="terminal" class="terminal"></div>
+        </div>
+      </section>
+
+      <!-- PATIENTS -->
+      <section id="tab-patients" class="tab">
+        <div class="panel">
+          <div class="panel-head"><h2>Patients (OS Processes)</h2></div>
+          <table class="data-table" id="patientsTable">
+            <thead><tr><th>Name</th><th>Age</th><th>Sex</th><th>Weight (kg)</th><th>Mobile</th><th>Address</th><th>Condition</th><th>Priority</th><th>Allocation</th><th>Max Claim</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="panel form-panel">
+          <h2>Admit Patient</h2>
+          <form id="patientForm" class="grid-form">
+            <label>Name<input name="name" required /></label>
+            <label>Age<input name="age" type="number" min="1" max="129" required /></label>
+            <label>Sex<select name="sex" required><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select></label>
+            <label>Weight (kg)<input name="weight_kg" type="number" min="1" max="500" step="0.1" required /></label>
+            <label>Mobile Number<input name="mobile" type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="10 digits" required /></label>
+            <label class="wide">Address<input name="address" maxlength="200" placeholder="House no., street, city, state" required /></label>
+            <label>Condition<input name="condition" /></label>
+            <label>Priority<select name="priority"><option value="1">1 — Critical</option><option value="2">2 — Urgent</option><option value="3" selected>3 — Stable</option></select></label>
+            <div class="maxbox">
+              <span class="maxbox-title">Max Claim — the most of each resource this patient may ever need (Banker's Algorithm). Leave 0 for none.</span>
+              <div id="maxClaimFields" class="maxbox-fields"></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Admit</button>
+          </form>
+        </div>
+        <div class="panel form-panel">
+          <h2>Set Max Claim (existing patient)</h2>
+          <form id="maxClaimForm" class="grid-form">
+            <label>Patient<select name="patient_id" id="mcPatientSelect"></select></label>
+            <label>Resource<select name="resource" id="mcResourceSelect"></select></label>
+            <label>Max units<input name="max_units" type="number" min="0" value="1" required /></label>
+            <button type="submit" class="btn btn-primary">Save Max Claim</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- RESOURCES -->
+      <section id="tab-resources" class="tab">
+        <div class="panel">
+          <div class="panel-head"><h2>Resource Pool</h2></div>
+          <table class="data-table" id="resourcesTable">
+            <thead><tr><th>Resource</th><th>Total</th><th>Available</th><th>In Use</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="panel form-panel">
+          <h2>Add Resource Type</h2>
+          <form id="resourceForm" class="grid-form">
+            <label>Name<input name="name" required placeholder="e.g. Dialysis_Machines" /></label>
+            <label>Total Units<input name="total_units" type="number" min="1" required /></label>
+            <button type="submit" class="btn btn-primary">Add</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- REQUESTS -->
+      <section id="tab-requests" class="tab">
+        <div class="panel">
+          <div class="panel-head"><h2>Resource Requests</h2></div>
+          <table class="data-table" id="requestsTable">
+            <thead><tr><th>#</th><th>Patient</th><th>Resource</th><th>Units</th><th>Status</th><th>Reason</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="panel form-panel">
+          <h2>New Request</h2>
+          <p class="hint">A request is only granted if the Banker's Algorithm confirms it keeps the system in a safe state.</p>
+          <form id="requestForm" class="grid-form">
+            <label>Patient<select name="patient_id" id="reqPatientSelect"></select></label>
+            <label>Resource<select name="resource" id="reqResourceSelect"></select></label>
+            <label>Units<input name="units" type="number" min="1" value="1" /></label>
+            <button type="submit" class="btn btn-primary">Submit Request</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- CONCURRENCY -->
+      <section id="tab-concurrency" class="tab">
+        <div class="panel">
+          <div class="panel-head"><h2>Real Thread Contention Demo</h2></div>
+          <p class="hint">Spawns one real <code>std::thread</code> per patient below; they compete for a single mutex-guarded resource. This demonstrates genuine OS synchronization (mutex + condition_variable), independent of the persisted hospital state.</p>
+          <form id="concurrencyForm" class="grid-form">
+            <label>Resource name<input name="resourceName" value="Ventilators" /></label>
+            <label>Capacity (units)<input name="capacity" type="number" min="1" value="1" /></label>
+            <label>Patient A hold (ms)<input name="holdA" type="number" min="10" value="800" /></label>
+            <label>Patient B hold (ms)<input name="holdB" type="number" min="10" value="800" /></label>
+            <button type="submit" class="btn btn-primary">Launch Threads</button>
+          </form>
+          <div id="concurrencyLog" class="terminal" style="margin-top:16px"></div>
+        </div>
+      </section>
+
+      <!-- LOGS -->
+      <section id="tab-logs" class="tab">
+        <div class="panel">
+          <div class="panel-head"><h2>Engine Run History</h2></div>
+          <table class="data-table" id="logsTable">
+            <thead><tr><th>#</th><th>Type</th><th>When</th><th>Result</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/rag-visualizer.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

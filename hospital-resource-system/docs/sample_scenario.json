@@ -1,0 +1,11 @@
+{
+  "resources": ["Doctors", "ICU_Beds", "Ventilators"],
+  "available": [3, 3, 2],
+  "patients": [
+    { "name": "P1_Sharma", "allocation": [0, 1, 0], "max": [7, 5, 3] },
+    { "name": "P2_Verma",  "allocation": [2, 0, 0], "max": [3, 2, 2] },
+    { "name": "P3_Khan",   "allocation": [3, 0, 2], "max": [9, 0, 2] },
+    { "name": "P4_Iyer",   "allocation": [2, 1, 1], "max": [2, 2, 2] },
+    { "name": "P5_Nair",   "allocation": [0, 0, 2], "max": [4, 3, 3] }
+  ]
+}

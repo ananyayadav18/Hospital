@@ -1,0 +1,6 @@
+os_core/hospital_os_engine
+os_core/*.o
+backend/hospital.db
+backend/__pycache__/
+**/__pycache__/
+*.pyc
